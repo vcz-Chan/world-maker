@@ -1,65 +1,164 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  DragStartEvent,
+  DragEndEvent,
+  DragOverEvent
+} from '@dnd-kit/core';
+import { AssetSidebar, AssetType } from '@/components/sidebar/AssetSidebar';
+import { SettingsSidebar } from '@/components/sidebar/SettingsSidebar';
+import { SimulationPanel } from '@/components/simulation/SimulationPanel';
+import { WorldCanvas } from '@/components/canvas/WorldCanvas';
+import { useWorldStore, WorldItem } from '@/store/world-store';
+import { Users, Box, Image as ImageIcon, Crosshair, Sword, Target } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function Home() {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeDragItem, setActiveDragItem] = useState<any>(null);
+
+  const {
+    activeSceneId,
+    addScene,
+    addItemToScene,
+    updateItem,
+    setActiveScene
+  } = useWorldStore();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const { active } = event;
+    setActiveId(active.id as string);
+    setActiveDragItem(active.data.current);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    setActiveId(null);
+    setActiveDragItem(null);
+
+    // if (!over) return; // Allow dropping anywhere to update position based on delta
+
+    const activeData = active.data.current;
+
+    // Moving an item already on the canvas
+    if (activeData?.type === 'canvas-item') {
+      const item = activeData.item;
+      if (activeSceneId) {
+        updateItem(activeSceneId, item.id, {
+          position: {
+            x: item.position.x + event.delta.x,
+            y: item.position.y + event.delta.y,
+          },
+        });
+      }
+    }
+  };
+
+  const [rightPanelTab, setRightPanelTab] = useState<'settings' | 'simulation'>('settings');
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
+      <main className="flex h-screen w-full bg-background overflow-hidden">
+        <AssetSidebar />
+
+        <WorldCanvas />
+
+        {/* Right Panel */}
+        <div className="w-80 h-full flex flex-col border-l border-border bg-card z-10 shadow-xl">
+          <div className="flex border-b border-border">
+            <button
+              onClick={() => setRightPanelTab('settings')}
+              className={cn(
+                "flex-1 py-3 text-sm font-medium transition-colors",
+                rightPanelTab === 'settings'
+                  ? "bg-secondary text-foreground border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+              )}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              Settings
+            </button>
+            <button
+              onClick={() => setRightPanelTab('simulation')}
+              className={cn(
+                "flex-1 py-3 text-sm font-medium transition-colors",
+                rightPanelTab === 'simulation'
+                  ? "bg-secondary text-foreground border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+              )}
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+              Simulation
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-hidden">
+            {rightPanelTab === 'settings' ? <SettingsSidebar /> : <SimulationPanel />}
+          </div>
         </div>
       </main>
-    </div>
+
+      <DragOverlay>
+        {activeId ? (
+          <div className={cn(
+            "p-3 rounded-lg border border-border bg-secondary shadow-2xl cursor-grabbing opacity-80",
+            activeDragItem?.asset?.type === 'background' ? "w-32 h-20" : "w-24 h-24 flex items-center justify-center"
+          )}>
+            {activeDragItem?.type === 'sidebar-item' ? (
+              activeDragItem.asset.type === 'background' ? (
+                <div className="w-full h-full rounded bg-cover" style={{ background: activeDragItem.asset.content }} />
+              ) : (
+                <div className={cn(
+                  "w-full h-full flex items-center justify-center bg-card border-2 border-border",
+                  activeDragItem.asset.type === 'character' ? "rounded-full" : "rounded-md",
+                  !activeDragItem.asset.content.startsWith('url') && !activeDragItem.asset.content.startsWith('icon:') && activeDragItem.asset.content
+                )}>
+                  {activeDragItem.asset.content.startsWith('icon:') && (
+                    activeDragItem.asset.content === 'icon:gun' ? <Crosshair className="w-12 h-12" /> :
+                      activeDragItem.asset.content === 'icon:sword' ? <Sword className="w-12 h-12" /> :
+                        activeDragItem.asset.content === 'icon:bow' ? <Target className="w-12 h-12" /> : null
+                  )}
+                </div>
+              )
+            ) : (
+              <div className={cn(
+                "w-full h-full flex items-center justify-center bg-card border-2 border-border",
+                activeDragItem?.item?.type === 'character' ? "rounded-full" : "rounded-md",
+                !activeDragItem?.item?.content.startsWith('url') && !activeDragItem?.item?.content.startsWith('icon:') && activeDragItem?.item?.content
+              )}
+                style={{
+                  backgroundImage: activeDragItem?.item?.content.startsWith('url') ? activeDragItem.item.content : undefined,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                {activeDragItem?.item?.content.startsWith('icon:') && (
+                  activeDragItem.item.content === 'icon:gun' ? <Crosshair className="w-12 h-12" /> :
+                    activeDragItem.item.content === 'icon:sword' ? <Sword className="w-12 h-12" /> :
+                      activeDragItem.item.content === 'icon:bow' ? <Target className="w-12 h-12" /> : null
+                )}
+              </div>
+            )}
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }
