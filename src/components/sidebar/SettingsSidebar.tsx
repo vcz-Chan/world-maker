@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWorldStore } from '@/store/world-store';
-import { Settings, Clock, Scroll, Book, Type, Trash2, Crosshair, Sword, Target } from 'lucide-react';
+import { Settings, Clock, Scroll, Book, Type, Trash2, Crosshair, Sword, Target, ArrowRight } from 'lucide-react';
 
 export function SettingsSidebar() {
     const {
@@ -9,7 +9,8 @@ export function SettingsSidebar() {
         selectedItemId,
         updateSceneSettings,
         updateItem,
-        removeItem
+        removeItem,
+        setActiveScene
     } = useWorldStore();
 
     const activeScene = scenes.find(s => s.id === activeSceneId);
@@ -41,6 +42,15 @@ export function SettingsSidebar() {
                             className="w-full bg-secondary border border-border rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
+
+                    {selectedItem.linkedSceneId && (
+                        <button
+                            onClick={() => setActiveScene(selectedItem.linkedSceneId!)}
+                            className="w-full bg-purple-600 text-white hover:bg-purple-700 p-2 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+                        >
+                            <ArrowRight className="w-4 h-4" /> Enter Scene
+                        </button>
+                    )}
 
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-muted-foreground">Appearance</label>

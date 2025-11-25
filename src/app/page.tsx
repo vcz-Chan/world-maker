@@ -67,6 +67,16 @@ export default function Home() {
         });
       }
     }
+
+    // Moving a Scene Node on the World Map
+    if (activeData?.type === 'scene-node') {
+      const scene = activeData.scene;
+      const { updateScenePosition } = useWorldStore.getState(); // Access store directly or via hook if available
+      updateScenePosition(scene.id, {
+        x: scene.position.x + event.delta.x,
+        y: scene.position.y + event.delta.y,
+      });
+    }
   };
 
   const [rightPanelTab, setRightPanelTab] = useState<'settings' | 'simulation'>('settings');

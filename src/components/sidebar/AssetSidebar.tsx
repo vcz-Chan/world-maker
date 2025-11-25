@@ -64,41 +64,48 @@ function AssetSection({ title, type, assets }: { title: string, type: AssetType,
     const { addScene, addItemToScene, activeSceneId } = useWorldStore();
 
     const handleAssetClick = (asset: Asset) => {
-        if (type === 'background') {
-            addScene(asset.content, asset.label);
-        } else {
-            if (!activeSceneId) {
-                alert("Please select or create a scene first!");
-                return;
+        if (!activeSceneId) {
+            // World Map Mode: Add new scene node
+            if (type === 'background') {
+                // Calculate random offset to prevent stacking
+                const offsetX = Math.random() * 50;
+                const offsetY = Math.random() * 50;
+                addScene(asset.content, asset.label, false, { x: 100 + offsetX, y: 100 + offsetY });
+            } else {
+                alert("Please enter a scene to add items!");
             }
+            return;
+        }
 
-            // Spawn in the "Summoning Circle"
-            // We need to calculate the center bottom position relative to the canvas.
-            // Since we don't have exact canvas dimensions here, we'll use a safe estimate based on typical layout.
-            // The canvas is to the right of the 256px sidebar.
-            // Let's assume a window width and center it roughly.
-            // Better: We can just put it at a fixed large Y and let the user scroll/find it, 
-            // OR we can use a fixed position that matches the CSS "bottom-8 left-1/2" of the canvas.
+        // Active Scene Mode: Add items
+        const sidebarWidth = 256;
+        const settingsWidth = 320;
+        const canvasWidth = window.innerWidth - sidebarWidth - settingsWidth;
+        const x = canvasWidth / 2 - 48; // Center - half item width
+        const y = window.innerHeight / 2 - 48; // Center
 
-            // If canvas is `flex - 1`, its width is `window.innerWidth - 256 - 320` (sidebar + settings).
-            // Center of canvas x = (window.innerWidth - 256 - 320) / 2.
-            // But coordinates are relative to the canvas container if we set `position: absolute` inside it.
-            // Yes, DraggableItem uses absolute positioning within WorldCanvas.
-            // So we need `x` to be half of the canvas width.
+        if (type === 'background') {
+            // Create a new scene but don't switch to it
+            const newSceneId = addScene(asset.content, asset.label, false);
 
-            // Since we can't easily get the canvas element width here without a ref context,
-            // we'll use a dynamic calculation if possible, or a fixed fallback.
-            // Let's try to get window width.
-
-            const sidebarWidth = 256;
-            const settingsWidth = 320;
-            const canvasWidth = window.innerWidth - sidebarWidth - settingsWidth;
-            const x = canvasWidth / 2 - 32; // Center - half item width
-            const y = window.innerHeight - 150; // Bottom area
-
+            // Create a "Scene Node" item in the current scene (Portal)
             const newItem: WorldItem = {
-                id: `${asset.type} -${Date.now()} `,
-                type: asset.type as any, // Cast to any or specific ItemType since we know it's not 'background' here
+                id: `scene-node-${Date.now()}`,
+                type: 'background',
+                label: asset.label,
+                description: 'Double-click to enter',
+                content: asset.content,
+                position: { x, y },
+                scale: 1,
+                rotation: 0,
+                linkedSceneId: newSceneId
+            };
+            addItemToScene(activeSceneId, newItem);
+        } else {
+            // Normal item spawn
+            const newItem: WorldItem = {
+                id: `${asset.type}-${Date.now()}`,
+                type: asset.type as any,
                 label: asset.label,
                 description: '',
                 content: asset.content,

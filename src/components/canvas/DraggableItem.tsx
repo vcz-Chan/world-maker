@@ -10,7 +10,7 @@ interface DraggableItemProps {
 }
 
 export function DraggableItem({ item }: DraggableItemProps) {
-    const { selectedItemId, setSelectedItem } = useWorldStore();
+    const { activeSceneId, setActiveScene, selectedItemId, setSelectedItem } = useWorldStore();
     const isSelected = selectedItemId === item.id;
 
     const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -24,6 +24,13 @@ export function DraggableItem({ item }: DraggableItemProps) {
     const style = transform ? {
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
     } : undefined;
+
+    const handleDoubleClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (item.linkedSceneId) {
+            setActiveScene(item.linkedSceneId);
+        }
+    };
 
     const renderContent = () => {
         if (item.content.startsWith('url')) {
@@ -47,6 +54,7 @@ export function DraggableItem({ item }: DraggableItemProps) {
             className={cn(
                 "w-24 h-24 shadow-lg flex items-center justify-center cursor-grab active:cursor-grabbing overflow-hidden bg-card border-2 border-border",
                 item.type === 'character' ? "rounded-full" : "rounded-md",
+                item.linkedSceneId && "border-4 border-purple-500 hover:border-purple-400", // Visual cue for portals
                 !item.content.startsWith('url') && !item.content.startsWith('icon:') && (item.content.startsWith('bg-') ? item.content : 'bg-primary'),
                 isDragging && "z-50 scale-110 shadow-xl ring-2 ring-primary",
                 isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-black"
@@ -66,8 +74,15 @@ export function DraggableItem({ item }: DraggableItemProps) {
                 e.stopPropagation();
                 setSelectedItem(item.id);
             }}
+            onDoubleClick={handleDoubleClick}
+            title={item.linkedSceneId ? "Double-click to enter scene" : item.label}
         >
             {renderContent()}
+            {item.linkedSceneId && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none">
+                    <span className="text-[10px] font-bold text-white bg-black/50 px-1 rounded uppercase tracking-wider">Portal</span>
+                </div>
+            )}
         </div>
     );
 }
